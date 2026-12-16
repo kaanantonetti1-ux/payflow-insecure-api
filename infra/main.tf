@@ -1,5 +1,3 @@
-# infra/main.tf — PayFlow GCP Infrastructure (CONTAINS DELIBERATE MISCONFIGURATIONS)
-
 terraform {
   required_version = ">= 1.5.0"
   required_providers {
@@ -15,23 +13,20 @@ provider "google" {
   region  = "europe-west1"
 }
 
-# 1. GCS Bucket for merchant invoices & payment exports
 resource "google_storage_bucket" "payflow_invoices" {
   name                        = "payflow-fintech-invoices-prod"
   location                    = "EU"
-  force_destroy               = true
-  uniform_bucket_level_access = false
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+
+  versioning {
+    enabled = true
+  }
 }
 
-resource "google_storage_bucket_iam_member" "public_invoices" {
-  bucket = google_storage_bucket.payflow_invoices.name
-  role   = "roles/storage.objectViewer"
-  member = "allUsers"
-}
-
-# 2. VPC Firewall rules
-resource "google_compute_firewall" "allow_ssh_and_db_world" {
-  name    = "payflow-allow-admin-world"
+resource "google_compute_firewall" "allow_ssh_and_db_internal" {
+  name    = "payflow-allow-admin-internal"
   network = "default"
 
   allow {
@@ -39,10 +34,9 @@ resource "google_compute_firewall" "allow_ssh_and_db_world" {
     ports    = ["22", "5432"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  source_ranges = ["10.0.0.0/8"]
 }
 
-# 3. Cloud SQL PostgreSQL instance for PayFlow transactions
 resource "google_sql_database_instance" "payflow_db" {
   name             = "payflow-postgres-prod"
   database_version = "POSTGRES_15"
@@ -52,17 +46,13 @@ resource "google_sql_database_instance" "payflow_db" {
     tier = "db-f1-micro"
 
     ip_configuration {
-      ipv4_enabled = true
-      require_ssl  = false
-
-      authorized_networks {
-        name  = "open-internet"
-        value = "0.0.0.0/0"
-      }
+      ipv4_enabled    = false
+      private_network = "projects/payflow-fintech-prod/global/networks/default"
+      require_ssl     = true
     }
 
     backup_configuration {
-      enabled = false
+      enabled = true
     }
   }
 }
