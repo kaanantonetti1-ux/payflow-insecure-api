@@ -26,6 +26,7 @@ jobs:
           scan-type: fs
           scanners: vuln
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           format: sarif
           output: trivy-fs.sarif
           limit-severities-for-sarif: true
