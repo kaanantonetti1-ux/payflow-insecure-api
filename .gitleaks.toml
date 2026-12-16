@@ -1,5 +1,8 @@
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
+targetRules = ["stripe-access-token"]
+condition = "AND"
+paths = ['''^tests/test_api\.py$''']
 regexes = ['''^sk_test_51PayFlowUnitTestMockKey0+$''']

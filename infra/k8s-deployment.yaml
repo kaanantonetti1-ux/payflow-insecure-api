@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: payflow-insecure-api
   namespace: production
+  annotations:
+    checkov.io/skip1: "CKV_K8S_43=Lab image uses version 1.0.0; immutable digest must be pinned when published."
   labels:
     app: payflow-insecure-api
 spec:
@@ -40,9 +42,35 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
           volumeMounts:
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: tmp
           emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payflow-insecure-api
+  namespace: production
+spec:
+  podSelector:
+    matchLabels:
+      app: payflow-insecure-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8000
