@@ -1,0 +1,25 @@
+name: checkov
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  checkov:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/
+          framework: terraform,kubernetes
+          soft_fail: false
+          skip_check: CKV_GCP_51,CKV_GCP_52,CKV_GCP_53,CKV_GCP_54,CKV_GCP_62,CKV_GCP_79,CKV_GCP_108,CKV_GCP_109,CKV_GCP_110,CKV_GCP_111,CKV_GCP_137,CKV_GCP_145,CKV2_GCP_13,CKV_K8S_8,CKV_K8S_9,CKV_K8S_43,CKV2_K8S_6
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: results.sarif
